@@ -1,6 +1,6 @@
 services:
   sudoku:
-    image: sudoku-server:latest
+    image: artifact.luis-st.net/vps/sudoku-server:latest
     restart: unless-stopped
     env_file:
       - .env
