@@ -230,6 +230,14 @@ public final class DailyService {
 			int attemptNo = this.results.nextAttemptNo(connection, actor.userId(), submit.date(), submit.difficulty());
 			DailyResult stored = this.results.insert(connection, actor.userId(), submit.date(), submit.difficulty(), attemptNo, submit.outcome(), submit.elapsedMs(), submit.mistakes(), submit.hintsUsed(), verification.verified(), this.clock.instant());
 			
+			if (verification.verified()) {
+				// The daily's own statistics, written now rather than at rollover so today's daily shows at
+				// once. Verified only, the same rows the rollover folds into stats: a failure is always
+				// verified, a solve the server could not replay is not counted.
+				this.stats.recordDaily(connection, actor.userId(), puzzle.key().size(), puzzle.key().variant(), submit.difficulty(),
+					submit.outcome() == DailyOutcome.SOLVED, submit.elapsedMs(), submit.hintsUsed());
+			}
+			
 			Streak streak = this.streaks.findForUpdate(connection, actor.userId());
 			int awarded = 0;
 			if (submit.outcome() == DailyOutcome.SOLVED && verification.verified()) {

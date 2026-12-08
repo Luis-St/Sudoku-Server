@@ -89,6 +89,27 @@ public class StatsHandler {
 	}
 	
 	@OpenApi(
+		summary = "A player's daily puzzle statistics",
+		description = "The daily puzzle on its own, in the same shape as the player's statistics: one row per size, "
+			+ "variant and tier they have played a daily at. Counted from verified daily results as they are "
+			+ "submitted, so only dailies played since this route existed appear. Difficulty is the real tier index "
+			+ "1-15.",
+		operationId = "playerDailyStats",
+		path = "/api/v1/players/{id}/daily-stats",
+		methods = HttpMethod.GET,
+		tags = "Stats",
+		pathParams = @OpenApiParam(name = "id", description = "Player id"),
+		responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = StatsEntryResponse[].class))
+	)
+	public void playerDailyStats(@NonNull Context ctx) {
+		this.authentication.require(ctx);
+		List<StatsEntryResponse> entries = this.stats.dailyForUser(Handlers.pathUuid(ctx, "id")).stream()
+			.map(StatsEntryResponse::of)
+			.toList();
+		ctx.json(entries);
+	}
+	
+	@OpenApi(
 		summary = "Upload finished single-player games (v1)",
 		description = "Called as games are played, and on reconnection for whatever the client queued while offline. "
 			+ "Safe to repeat: a game already recorded is skipped, not counted twice. Difficulty is the frozen "

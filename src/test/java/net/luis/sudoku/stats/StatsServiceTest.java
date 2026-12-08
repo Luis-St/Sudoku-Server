@@ -92,7 +92,7 @@ class StatsServiceTest extends PostgresTest {
 			new CodeGenerator(), SessionCloser.NONE);
 		this.registrations = new RegistrationService(database, users, devices, this.invites, sessionService,
 			new SignatureVerifier(), clock);
-		this.stats = new StatsService(database, this.statsRepository, users, streaks, this.dailyResults,
+		this.stats = new StatsService(database, this.statsRepository, new DailyStatsRepository(), users, streaks, this.dailyResults,
 			this.leaderboard, this.recordedGames, this.config, clock);
 		this.registrations.ensureBootstrapInvite(BOOTSTRAP);
 	}

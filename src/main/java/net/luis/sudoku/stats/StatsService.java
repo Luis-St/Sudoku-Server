@@ -55,6 +55,7 @@ public final class StatsService {
 	
 	private final Database database;
 	private final StatsRepository stats;
+	private final DailyStatsRepository dailyStats;
 	private final UserRepository users;
 	private final StreakRepository streaks;
 	private final DailyResultRepository dailyResults;
@@ -64,11 +65,12 @@ public final class StatsService {
 	private final Clock clock;
 	
 	public StatsService(
-		@NonNull Database database, @NonNull StatsRepository stats, @NonNull UserRepository users, @NonNull StreakRepository streaks, @NonNull DailyResultRepository dailyResults,
+		@NonNull Database database, @NonNull StatsRepository stats, @NonNull DailyStatsRepository dailyStats, @NonNull UserRepository users, @NonNull StreakRepository streaks, @NonNull DailyResultRepository dailyResults,
 		@NonNull DailyLeaderboardRepository leaderboard, @NonNull RecordedGameRepository recordedGames, @NonNull ServerConfig config, @NonNull Clock clock
 	) {
 		this.database = database;
 		this.stats = stats;
+		this.dailyStats = dailyStats;
 		this.users = users;
 		this.streaks = streaks;
 		this.dailyResults = dailyResults;
@@ -86,6 +88,24 @@ public final class StatsService {
 	
 	public @NonNull List<StatsEntry> forUser(@NonNull UUID userId) {
 		return this.database.read(connection -> this.stats.findByUser(connection, userId));
+	}
+	
+	/**
+	 * @return the player's daily statistics, one row per size, variant and tier they have played a daily at
+	 */
+	public @NonNull List<StatsEntry> dailyForUser(@NonNull UUID userId) {
+		return this.database.read(connection -> this.dailyStats.findByUser(connection, userId));
+	}
+	
+	/**
+	 * Counts one verified daily attempt in the daily statistics, in the caller's transaction so it lands
+	 * with the result or not at all.
+	 * <p>
+	 * Only the daily table: the result itself still reaches {@code stats} through the rollover, as it
+	 * always has.
+	 */
+	public void recordDaily(@NonNull SqlTransaction connection, @NonNull UUID userId, @NonNull GridSize size, @NonNull Variant variant, int difficulty, boolean solved, long elapsedMs, int hintsUsed) throws SqlException {
+		this.dailyStats.record(connection, userId, size.n(), variant.name(), difficulty, solved, elapsedMs, hintsUsed);
 	}
 	
 	/**

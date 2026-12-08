@@ -451,6 +451,29 @@ public final class Schema {
 	/** Diagnostic only. It is deliberately not what a merge compares - see the table's note. */
 	public static final SqlColumn<LearnProgressRow, Instant> LEARN_UPDATED_AT = LEARN_PROGRESS.column("updated_at", TIMESTAMP, LearnProgressRow::updatedAt, SqlColumnBuilder::notNull);
 	
+	/**
+	 * The daily puzzle's own statistics, the same aggregate as {@link #STATS} but for dailies alone.
+	 * <p>
+	 * {@code daily_results} is pruned at every rollover and folded into {@code stats} together with the
+	 * ordinary games of the same size, variant and tier, so neither could ever say how a player does at the
+	 * daily. This table is written when a daily result is submitted, in the same transaction, and only for a
+	 * verified one, exactly the rows the rollover folds. The fold into {@code stats} is left as it is, so the
+	 * per-tier figures the clients already show do not change.
+	 */
+	public static final SqlTable<StatsEntry> DAILY_STATS = SqlTable.create(StatsEntry.class, "daily_stats");
+	
+	// --- daily_stats ---------------------------------------------------------------------------
+	public static final SqlColumn<StatsEntry, UUID> DAILY_STATS_USER_ID = DAILY_STATS.column("user_id", UUID_TYPE, StatsEntry::userId, col -> col.primaryKey().notNull());
+	public static final SqlColumn<StatsEntry, Integer> DAILY_STATS_SIZE = DAILY_STATS.column("size", SqlTypes.INTEGER, StatsEntry::size, col -> col.primaryKey().notNull());
+	public static final SqlColumn<StatsEntry, String> DAILY_STATS_VARIANT = DAILY_STATS.column("variant", SqlTypes.TEXT, StatsEntry::variant, col -> col.primaryKey().notNull());
+	public static final SqlColumn<StatsEntry, Integer> DAILY_STATS_DIFFICULTY = DAILY_STATS.column("difficulty", SqlTypes.INTEGER, StatsEntry::difficulty, col -> col.primaryKey().notNull());
+	public static final SqlColumn<StatsEntry, Integer> DAILY_STATS_GAMES_PLAYED = DAILY_STATS.column("games_played", SqlTypes.INTEGER, StatsEntry::gamesPlayed, col -> col.notNull().defaultValue(0));
+	public static final SqlColumn<StatsEntry, Integer> DAILY_STATS_SOLVED = DAILY_STATS.column("solved", SqlTypes.INTEGER, StatsEntry::solved, col -> col.notNull().defaultValue(0));
+	public static final SqlColumn<StatsEntry, Integer> DAILY_STATS_FAILED = DAILY_STATS.column("failed", SqlTypes.INTEGER, StatsEntry::failed, col -> col.notNull().defaultValue(0));
+	public static final SqlColumn<StatsEntry, Long> DAILY_STATS_BEST_TIME_MS = DAILY_STATS.column("best_time_ms", SqlTypes.LONG, StatsEntry::bestTimeMs);
+	public static final SqlColumn<StatsEntry, Long> DAILY_STATS_TOTAL_TIME_MS = DAILY_STATS.column("total_time_ms", SqlTypes.LONG, StatsEntry::totalTimeMs, col -> col.notNull().defaultValue(0L));
+	public static final SqlColumn<StatsEntry, Integer> DAILY_STATS_HINTS_USED = DAILY_STATS.column("hints_used", SqlTypes.INTEGER, StatsEntry::hintsUsed, col -> col.notNull().defaultValue(0));
+	
 	private Schema() {}
 	
 	/** A reference whose rows are deleted with the row they belong to. */
@@ -491,6 +514,7 @@ public final class Schema {
 		DAILY_ASSIGNMENTS.compositePrimaryKey(ASSIGNMENT_USER_ID, ASSIGNMENT_DATE);
 		RECORDED_GAMES.compositePrimaryKey(RECORDED_USER_ID, RECORDED_GAME_ID);
 		LEARN_PROGRESS.compositePrimaryKey(LEARN_USER_ID, LEARN_TECHNIQUE, LEARN_LEVEL, LEARN_SUB_LEVEL);
+		DAILY_STATS.compositePrimaryKey(DAILY_STATS_USER_ID, DAILY_STATS_SIZE, DAILY_STATS_VARIANT, DAILY_STATS_DIFFICULTY);
 		
 		cascade(DEVICES, DEVICE_USER_ID, USERS, USER_ID);
 		setNull(INVITES, INVITE_CREATED_BY, USERS, USER_ID);
@@ -514,6 +538,7 @@ public final class Schema {
 		cascade(DAILY_ASSIGNMENTS, ASSIGNMENT_USER_ID, USERS, USER_ID);
 		cascade(PRESENCE, PRESENCE_USER_ID, USERS, USER_ID);
 		cascade(LEARN_PROGRESS, LEARN_USER_ID, USERS, USER_ID);
+		cascade(DAILY_STATS, DAILY_STATS_USER_ID, USERS, USER_ID);
 		// Every reference cascades, including the match: a request whose match is gone is not a request
 		// that should be delivered, so the row going with it is the behaviour, not a side effect.
 		cascade(MATCH_REQUESTS, REQUEST_TARGET_USER_ID, USERS, USER_ID);

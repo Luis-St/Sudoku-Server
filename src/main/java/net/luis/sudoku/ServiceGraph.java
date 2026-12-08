@@ -59,6 +59,7 @@ public final class ServiceGraph implements AutoCloseable {
 	private final StreakRepository streaks = new StreakRepository();
 	private final DailyLeaderboardRepository dailyLeaderboard = new DailyLeaderboardRepository();
 	private final StatsRepository stats = new StatsRepository();
+	private final DailyStatsRepository dailyStats = new DailyStatsRepository();
 	private final RecordedGameRepository recordedGames = new RecordedGameRepository();
 	private final CurrencyLedgerRepository ledger = new CurrencyLedgerRepository();
 	private final MatchRepository matchRepository = new MatchRepository();
@@ -119,7 +120,7 @@ public final class ServiceGraph implements AutoCloseable {
 		this.mailService = new MailService(config.mail());
 		this.recoveryService = new RecoveryService(this.database, this.emailVerifications, this.recoveryCodes, this.users, this.devices, this.sessionService, this.signatureVerifier, this.codes, this.mailService, clock);
 		
-		this.statsService = new StatsService(this.database, this.stats, this.users, this.streaks, this.dailyResults, this.dailyLeaderboard, this.recordedGames, config, clock);
+		this.statsService = new StatsService(this.database, this.stats, this.dailyStats, this.users, this.streaks, this.dailyResults, this.dailyLeaderboard, this.recordedGames, config, clock);
 		this.currencyService = new CurrencyService(this.database, this.ledger, this.stats, config, clock);
 		this.dailyService = new DailyService(this.database, config, this.serverId, this.preferences, this.dailyResults, this.streaks, this.dailyLeaderboard, this.currencyService, this.statsService, clock);
 		// The pool is puzzle_pool and only puzzle_pool: a restart keeps what it paid to generate, a second

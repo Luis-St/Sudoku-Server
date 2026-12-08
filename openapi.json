@@ -1077,6 +1077,38 @@
         }
       }
     },
+    "/api/v1/players/{id}/daily-stats" : {
+      "get" : {
+        "tags" : [ "Stats" ],
+        "summary" : "A player's daily puzzle statistics",
+        "description" : "The daily puzzle on its own, in the same shape as the player's statistics: one row per size, variant and tier they have played a daily at. Counted from verified daily results as they are submitted, so only dailies played since this route existed appear. Difficulty is the real tier index 1-15.",
+        "operationId" : "playerDailyStats",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "Player id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StatsEntryResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/players/{id}/stats" : {
       "get" : {
         "tags" : [ "Stats" ],

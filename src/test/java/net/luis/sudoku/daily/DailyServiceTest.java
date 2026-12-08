@@ -48,6 +48,7 @@ class DailyServiceTest extends PostgresTest {
 	private DailyLeaderboardRepository leaderboard;
 	private RegistrationService registrations;
 	private DailyService daily;
+	private StatsService statsService;
 	private ServerConfig config;
 	private CurrencyService currency;
 	private StreakRepository streaks;
@@ -109,7 +110,7 @@ class DailyServiceTest extends PostgresTest {
 		StatsRepository statsRepository = new StatsRepository();
 		CurrencyService currency = new CurrencyService(database, new CurrencyLedgerRepository(), statsRepository,
 			this.config, clock);
-		StatsService statsService = new StatsService(database, statsRepository, this.users, this.streaks, this.results,
+		StatsService statsService = this.statsService = new StatsService(database, statsRepository, new DailyStatsRepository(), this.users, this.streaks, this.results,
 			this.leaderboard, new RecordedGameRepository(), this.config, clock);
 		this.daily = new DailyService(database, this.config, SERVER_ID, this.preferences, this.results, this.streaks,
 			this.leaderboard, currency, statsService, clock);
@@ -322,6 +323,45 @@ class DailyServiceTest extends PostgresTest {
 			() -> assertTrue(solved.verified()),
 			() -> assertEquals(1, solved.streak().current())
 		);
+	}
+	
+	@Test
+	void submit_failuresAndASolve_areCountedInTheDailyStats() {
+		Principal player = this.player("Owner");
+		LocalDate date = this.daily.today();
+		this.daily.submit(player, new DailyService.Submit(date, 3, DailyOutcome.FAILED, 60_000, 5, 2, List.of()));
+		DailyService.Submit solve = this.solvedSubmission(date, 3);
+		this.daily.submit(player, solve);
+		
+		List<StatsEntry> daily = this.statsService.dailyForUser(player.userId());
+		
+		assertEquals(1, daily.size());
+		StatsEntry entry = daily.getFirst();
+		assertAll(
+			() -> assertEquals(9, entry.size()),
+			() -> assertEquals(3, entry.difficulty()),
+			() -> assertEquals(2, entry.gamesPlayed()),
+			() -> assertEquals(1, entry.solved()),
+			() -> assertEquals(1, entry.failed()),
+			() -> assertEquals(solve.elapsedMs(), entry.bestTimeMs(), "only the solve carries a time"),
+			() -> assertEquals(solve.elapsedMs(), entry.averageTimeMs()),
+			() -> assertEquals(2, entry.hintsUsed()),
+			() -> assertTrue(this.statsService.forUser(player.userId()).isEmpty(), "the ordinary stats still wait for the rollover")
+		);
+	}
+	
+	@Test
+	void submit_anUnverifiedSolve_isNotCountedInTheDailyStats() {
+		Principal player = this.player("Owner");
+		LocalDate date = this.daily.today();
+		DailyService.Submit correct = this.solvedSubmission(date, 3);
+		List<SolveVerifier.Entry> tampered = new ArrayList<>(correct.solveOrder());
+		SolveVerifier.Entry first = tampered.getFirst();
+		tampered.set(0, new SolveVerifier.Entry(first.cell(), first.digit() % 9 + 1));
+		
+		this.daily.submit(player, new DailyService.Submit(date, 3, DailyOutcome.SOLVED, correct.elapsedMs(), 0, 0, tampered));
+		
+		assertTrue(this.statsService.dailyForUser(player.userId()).isEmpty());
 	}
 	
 	@Test

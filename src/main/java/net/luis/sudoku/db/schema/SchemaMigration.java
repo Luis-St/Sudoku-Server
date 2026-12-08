@@ -49,11 +49,11 @@ public final class SchemaMigration {
 	/** Every migration, in version order. */
 	public static final List<SqlMigration> ALL = List.of(
 		new InitialSchema(), new PresencePolling(), new ReinstatableKicks(), new MatchHintSetting(), new RecordedGames(), new MatchGivens(), new RescaledDifficulties(), new PooledPuzzles(),
-		new PerDeviceSessions(), new LearnProgressTable(), new RestorableStreakBreak(), new ForcedResync()
+		new PerDeviceSessions(), new LearnProgressTable(), new RestorableStreakBreak(), new ForcedResync(), new DailyStatsTable()
 	);
 
 	/** The version the schema is at once {@link #ALL} has been applied, reported by {@code /health}. */
-	public static final int CURRENT_VERSION = 12;
+	public static final int CURRENT_VERSION = 13;
 	
 	private SchemaMigration() {}
 	
@@ -785,6 +785,36 @@ public final class SchemaMigration {
 			if (schema.hasColumn(DEVICES.name(), DEVICE_FORCE_UPDATE.name())) {
 				builder.dropColumn(DEVICE_FORCE_UPDATE);
 			}
+		}
+	}
+	
+	/**
+	 * Gives the daily puzzle its own statistics, see {@link Schema#DAILY_STATS}.
+	 * <p>
+	 * A new table rather than a flag on {@code stats}: the flag would have to join that table's primary key,
+	 * and every existing row would need a value for it. Nothing is backfilled, because the individual daily
+	 * results were never kept past their day, so the table starts empty and fills from the next daily on.
+	 */
+	private static final class DailyStatsTable implements SqlMigration {
+		
+		@Override
+		public @NonNull Version version() {
+			return Version.of(13, 0);
+		}
+		
+		@Override
+		public @NonNull String description() {
+			return "keep separate statistics for the daily puzzle";
+		}
+		
+		@Override
+		public void up(@NonNull SqlMigrationBuilder builder, @NonNull SqlMigrationSchema schema) throws SqlException {
+			table(builder, DAILY_STATS, DAILY_STATS_USER_ID, DAILY_STATS_SIZE, DAILY_STATS_VARIANT, DAILY_STATS_DIFFICULTY);
+		}
+		
+		@Override
+		public void down(@NonNull SqlMigrationBuilder builder, @NonNull SqlMigrationSchema schema) throws SqlException {
+			builder.dropTable(DAILY_STATS);
 		}
 	}
 }

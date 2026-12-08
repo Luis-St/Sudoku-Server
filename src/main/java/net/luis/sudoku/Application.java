@@ -205,6 +205,7 @@ public class Application {
 		javalin.routes.get("/api/v1/players", statsHandler::players);
 		javalin.routes.get("/api/v1/players/{id}/stats", statsHandler::playerStats);
 		javalin.routes.get("/api/v2/players/{id}/stats", statsHandler::playerStatsV2);
+		javalin.routes.get("/api/v1/players/{id}/daily-stats", statsHandler::playerDailyStats);
 		javalin.routes.post("/api/v1/stats/sync", statsHandler::sync);
 		javalin.routes.post("/api/v2/stats/sync", statsHandler::syncV2);
 		javalin.routes.post("/api/v1/stats/games", statsHandler::recordGames);
