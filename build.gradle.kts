@@ -1,11 +1,11 @@
 plugins {
 	java
-	id("com.gradleup.shadow") version "9.4.1"
+	id("com.gradleup.shadow") version "9.6.1"
 	id("one.epicsoft.depcheck") version "0.6.1"
 }
 
 group = "net.luis"
-version = "2.4.0"
+version = "2.5.0"
 
 java {
 	toolchain {
@@ -61,7 +61,7 @@ dependencies {
 	implementation(libs.jspecify)
 	
 	// Testing
-	testImplementation(platform("org.junit:junit-bom:6.0.0"))
+	testImplementation(platform("org.junit:junit-bom:6.1.3"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
