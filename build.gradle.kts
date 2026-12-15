@@ -1,6 +1,7 @@
 plugins {
 	java
 	id("com.gradleup.shadow") version "9.4.1"
+	id("one.epicsoft.depcheck") version "0.6.1"
 }
 
 group = "net.luis"
@@ -93,6 +94,13 @@ sourceSets["main"].resources.srcDir(generateVersionResource.map { versionResourc
 
 tasks.test {
 	useJUnitPlatform()
+}
+
+// Fails the build on any newer stable version of a library, a plugin or the Gradle wrapper
+depsUpdate {
+	failOnUpdates = true
+	// sudoku-lib and LUtils are not on Maven Central, so deps.dev does not know them
+	mavenRepositories = listOf("https://artifact.luis-st.net/maven/libraries/")
 }
 
 tasks.register<JavaExec>("run") {
